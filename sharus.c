@@ -16,6 +16,19 @@ Database mkdatabase(int32 cap){
     return db;
 }
 
+void addtodb(Database db, Entry e){
+    Entry *p;
+    int32 size,cap;
+
+    if(db.num == db.cap){
+        cap= db.cap + Blocksize;
+        size = cap * sizeof(Entry);
+        db.entries = realloc(db.entries,size);
+        assert(db.entries);
+        db.cap = cap;
+    }
+}
+
 void destroydb(Database db){
     db.cap=0;
     db.num=0;
