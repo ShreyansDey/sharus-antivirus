@@ -15,6 +15,8 @@ typedef unsigned short int int16;
 typedef unsigned int       int32;
 typedef unsigned long long int64;
 
+#define Blocksize 50000
+
 /* Shorthand casting macros */
 #define $8 (int8 *)
 #define $6 (int16)
