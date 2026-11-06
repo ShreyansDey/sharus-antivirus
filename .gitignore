@@ -1,0 +1,14 @@
+# Executables and object files
+*.exe
+*.o
+build/
+
+# IDE and language server cache
+.cache/
+.vscode/
+compile_commands.json
+
+# Logs and temp files
+*.log
+*.tmp
+
