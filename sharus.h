@@ -6,6 +6,7 @@
 #include <stdbool.h>
 #include <assert.h>
 #include <errno.h>
+#include <dirent.h>
 
 #define Blocksize 50000
 
@@ -29,8 +30,8 @@ typedef int8 Dir[64];
 typedef int8 File[32];
 
 struct s_entry {
-  Dir *dir;
-  File *file;
+  Dir dir;
+  File file;
 };
 
 typedef struct s_entry Entry;
@@ -44,7 +45,8 @@ struct s_database{
 typedef struct s_database Database;
 
 Database mkdatabase(int32);
-void addtodb(Database,Entry);
+bool adddir(Database*,int8*);
+Database addtodb(Database,Entry);
 void destroydb(Database);
 void showdb(Database);
 
