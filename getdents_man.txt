@@ -1,0 +1,57 @@
+GETDENTS(2)                   Linux Programmer's Manual                  GETDENTS(2)
+
+NAME
+       getdents, getdents64 - get directory entries
+
+LIBRARY
+       Standard C library (libc, -lc)
+
+SYNOPSIS
+       #define _GNU_SOURCE
+       #include <unistd.h>
+       #include <linux/types.h>
+       #include <linux/dirent.h>
+
+       long syscall(SYS_getdents, unsigned int fd, struct linux_dirent *dirp,
+                    unsigned int count);
+
+       #define _GNU_SOURCE
+       #include <dirent.h>
+
+       ssize_t getdents64(int fd, void *dirp, size_t count);
+
+       Note: glibc provides no wrapper for getdents(), necessitating the use of syscall(2).
+       Note: There is no definition of struct linux_dirent in glibc; see NOTES.
+
+DESCRIPTION
+       These are not the interfaces you are interested in. Look at readdir(3)
+       for the POSIX-conforming C library interface. This page documents the
+       bare kernel system call interfaces.
+
+   getdents()
+       The system call getdents() reads several linux_dirent structures from
+       the directory referred to by the open file descriptor fd into the
+       buffer pointed to by dirp. The argument count specifies the size of
+       that buffer.
+
+       The linux_dirent structure is declared as follows:
+
+           struct linux_dirent {
+               unsigned long  d_ino;     /* Inode number (unique file ID) */
+               unsigned long  d_off;     /* Offset to next linux_dirent */
+               unsigned short d_reclen;  /* Length of this linux_dirent record */
+               char           d_name[];  /* Filename (null-terminated string) */
+               /*
+               char           pad;       // Zero padding byte
+               char           d_type;    // File type (only on some filesystems)
+               */
+           };
+
+       d_ino is an inode number. d_off is the distance from the start of the
+       directory to the start of the next linux_dirent. d_reclen is the size
+       of this entire linux_dirent. d_name is a null-terminated filename.
+
+RETURN VALUE
+       On success, the number of bytes read is returned. On end of directory,
+       0 is returned. On error, -1 is returned, and errno is set appropriately.
+
