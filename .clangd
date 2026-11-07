@@ -1,0 +1,11 @@
+CompileFlags:
+  Compiler: C:/Users/shrey/AppData/Local/Microsoft/WinGet/Packages/BrechtSanders.WinLibs.POSIX.UCRT_Microsoft.Winget.Source_8wekyb3d8bbwe/mingw64/bin/gcc.exe
+  Add:
+    - --target=x86_64-w64-windows-gnu
+
+Diagnostics:
+  UnusedIncludes: None
+  Suppress:
+    - unused-includes
+    - pp_including_mainfile_in_preamble
+
