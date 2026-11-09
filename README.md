@@ -1,29 +1,83 @@
-# Sharus - C Antivirus
+# Sharus Antivirus 🛡️
 
-A lightweight, signature-based and real-time antivirus engine written in C.
+A high-performance, transparent, ultra-lightweight antivirus and threat detection engine written in pure C for Windows.
 
-## Overview
-**Sharus** is an open, educational yet production-aimed antivirus program. It starts with low-level systems programming fundamentals (custom dynamic databases, binary I/O buffers, directory crawlers) and evolves into a full-featured, real-time Windows antivirus and endpoint detection engine.
+---
 
-## Features (In Progress)
-- [x] Custom memory-efficient database structure (`Database`, `Entry`)
-- [x] Cross-platform directory crawler (`adddir`)
-- [ ] Chunked sliding window file I/O buffer
-- [ ] Binary signature database & pattern matching
-- [ ] Real-time Windows file-system watcher (`ReadDirectoryChangesW`)
-- [ ] Secure quarantine vault (AES/XOR encryption)
+## 🌟 Vision & Key Highlights
 
-## Build & Run
+* **Ultra-Lightweight & Blazing Fast:** Written in clean, optimized C (C11 standard). Consumes **less than 15 MB of RAM** with zero background bloat.
+* **100% Offline & Private:** Operates entirely locally. No telemetry, no cloud exfiltration, no account requirements.
+* **Explainable Threat Detection:** Tells the user *exactly why* a file was flagged (matched hash, high Shannon entropy, packed sections, or dangerous API imports).
+* **Dual Binary Detection:** Detects both Windows Executables (PE / `MZ` - `0x4D 0x5A`) and Linux Executables (ELF - `0x7F 0x45 0x4C 0x46`) via raw magic byte inspection.
+* **Higher-Order Filter Engine:** Extensible pipeline using C function pointers (`FilterRule`) to sift, test, and isolate binaries in memory.
+* **Safe Quarantine Protocol:** Neutralizes threats by XOR-encrypting the first 16 bytes so Windows cannot execute them, keeping them safe and recoverable in an isolated quarantine vault.
+
+---
+
+## 🚀 Quick Start
+
+### Prerequisites
+* Windows 10 / 11
+* MinGW-w64 GCC (with UCRT runtime)
+
+### Build
+Compile the single-binary engine:
 ```powershell
-gcc sharus.c -o sharus.exe
-.\sharus.exe
+gcc -Wall -Wextra sharus.c -o sharus.exe
 ```
 
-## 📖 Engineering Documentation
-Detailed architectural and engineering documentation is available in the [`docs/`](docs/) directory:
-- **[Documentation Index](docs/INDEX.md)**: Master directory and guide to all docs
-- **[Product Requirements Document (PRD)](docs/PRD.md)**: Product goals, vision, and feature specifications
-- **[Software Architecture Document (SAD)](docs/SAD.md)**: Subsystem decomposition, component diagrams, and data flow
-- **[Software Design Document (SDD)](docs/SDD.md)**: Data structures, struct memory footprints, and algorithm designs
-- **[Security Architecture & Threat Model](docs/SECURITY.md)**: STRIDE threat model, memory safety in C, and safe quarantine protocols
-- **[Development Roadmap](docs/ROADMAP.md)**: The 4-phase evolution from tutorial to real-time security suite
+### Run
+Scan any folder or drive:
+```powershell
+# Scan current project
+.\sharus.exe .
+
+# Scan specific folder
+.\sharus.exe docs
+
+# Scan entire C: drive
+.\sharus.exe C:\
+```
+
+---
+
+## 🏗️ Architecture & Pipeline
+
+```
+  [ Target Folder / Drive ]
+             │
+             ▼
+  [ Subsystem 1: Recursive Crawler ]  ---> Traverses directory trees safely (stat / opendir)
+             │
+             ▼
+  [ Subsystem 2: Filter Engine ]      ---> Higher-order function pointer pipeline
+             │
+             ▼
+  [ Subsystem 3: Binary Detector ]    ---> Magic byte inspector (MZ / ELF)
+             │
+             ▼
+  [ Subsystem 4: Analysis Engines ]   ---> SHA-256 Hashing, PE Parsing, Shannon Entropy
+             │
+             ▼
+  [ Subsystem 5: Action Layer ]       ---> Clean report & Safe XOR Quarantine
+```
+
+---
+
+## 📚 Engineering Documentation
+
+Comprehensive architectural and engineering documentation is available in the [`docs/`](docs/) directory:
+
+* 📖 **[docs/INDEX.md](docs/INDEX.md)** — Master documentation index and navigation guide.
+* 📋 **[docs/PRD.md](docs/PRD.md)** — Product Requirements Document (features, competitive analysis vs Windows Defender/CrowdStrike, and personas).
+* 🏛️ **[docs/SAD.md](docs/SAD.md)** — Software Architecture Document (pipes-and-filters design, sequence diagrams, and ADRs).
+* 📐 **[docs/SDD.md](docs/SDD.md)** — Software Design Document (data structure layouts, Shannon Entropy algorithms, PE header diagrams).
+* 🔒 **[docs/SECURITY.md](docs/SECURITY.md)** — Security architecture, threat modeling (STRIDE), and memory safety invariants.
+* 🗺️ **[docs/ROADMAP.md](docs/ROADMAP.md)** — 5-Phase master roadmap guiding future development.
+
+---
+
+## 👨‍💻 Authors & Credits
+* **Shreyans Dey** — Project Creator & Lead Developer
+* Inspired by low-level systems programming concepts taught by **Dr. Jonas Birch**.
