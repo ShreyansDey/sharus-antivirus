@@ -153,3 +153,76 @@ Database *filter(Database *input, FilterRule rule) {
     return output;
 }
 
+/* =========================================================================
+ * scan_database(): The Antivirus Threat Engine Execution Loop
+ * -------------------------------------------------------------------------
+ * Computes the SHA-256 cryptographic hash of every discovered file and
+ * cross-references it against data/threats.db in real-time.
+ * Returns the total count of malicious threats detected.
+ * ========================================================================= */
+int scan_database(const Database *db, const ThreatDB *threats) {
+    if (!db || !threats) return 0;
+
+    int threats_found = 0;
+    int clean_files = 0;
+
+    printf("\n====================================================================\n");
+    printf("               Sharus Antivirus Threat Scanner Engine               \n");
+    printf("====================================================================\n");
+    printf("Threat Signatures Active : %d\n", threats->count);
+    printf("Target Files to Inspect  : %d\n", db->count);
+    printf("--------------------------------------------------------------------\n");
+    printf("%-9s %-32s %-20s %s\n", "RESULT", "FILE NAME", "THREAT FAMILY", "SEVERITY");
+    printf("--------------------------------------------------------------------\n");
+
+    for (int i = 0; i < db->count; i++) {
+        char full_path[512];
+        snprintf(full_path, sizeof(full_path), "%s/%s", db->entries[i].folder, db->entries[i].file);
+
+        char file_hash[SHA256_HEX_LENGTH];
+
+        /* Calculate streaming SHA-256 fingerprint */
+        if (sha256_file(full_path, file_hash)) {
+            const ThreatSignature *sig = check_threat(threats, file_hash);
+            double entropy = calculate_file_entropy(full_path);
+
+            if (sig) {
+                threats_found++;
+                const char *sev_str = "LOW";
+                if (sig->severity == 2) sev_str = "MEDIUM";
+                else if (sig->severity == 3) sev_str = "CRITICAL";
+
+                printf("[THREAT]  %-32s %-20s %s\n", db->entries[i].file, sig->name, sev_str);
+            } else if (is_binary(db->entries[i]) && is_packed_entropy(entropy)) {
+                /* Heuristic Zero-Day Alert: Executable is not in database, but has high entropy (packed/encrypted) */
+                threats_found++;
+                printf("[SUSPECT] %-32s %-20s %s (Entropy: %.2f)\n", 
+                       db->entries[i].file, "Heuristic.Packed.Exe", "HIGH (Obfuscated)", entropy);
+            } else {
+                clean_files++;
+                /* For clean files, show status and name */
+                printf("[CLEAN]   %-32s %-20s %s (Entropy: %.2f)\n", 
+                       db->entries[i].file, "-", "Safe", (entropy >= 0.0 ? entropy : 0.0));
+            }
+        } else {
+            /* File was unreadable (permission locked or deleted during scan) */
+            printf("[SKIPPED] %-32s %-20s %s\n", db->entries[i].file, "Unreadable", "N/A");
+        }
+    }
+
+    printf("====================================================================\n");
+    printf("Scan Summary:\n");
+    printf("  Files Inspected : %d\n", clean_files + threats_found);
+    printf("  Clean Files     : %d\n", clean_files);
+    printf("  Threats Detected: %d\n", threats_found);
+
+    if (threats_found > 0) {
+        printf("\n>>> WARNING: %d Malicious Threat(s) Found! System is at risk! <<<\n", threats_found);
+    } else {
+        printf("\n>>> All files verified clean. No malware signatures matched. <<<\n");
+    }
+    printf("====================================================================\n\n");
+
+    return threats_found;
+}
+
