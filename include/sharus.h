@@ -16,6 +16,8 @@
 #include <dirent.h>    /* For directory traversal on Windows (opendir, readdir, closedir) */
 #include <sys/stat.h>  /* For file attribute inspection (stat, S_ISDIR, S_ISREG) */
 #include "hasher.h"    /* For cryptographic SHA-256 digital fingerprinting */
+#include "threats.h"   /* For malware signature database lookups */
+#include "entropy.h"   /* For Shannon Information Entropy & zero-day detection */
 
 /* Initial capacity allocated for discovered file entries in RAM */
 #define INITIAL_CAPACITY 50000
@@ -85,6 +87,9 @@ bool is_file(Entry e);
 
 /* Detection Rule: Inspect magic bytes for Windows PE (MZ) and Linux ELF */
 bool is_binary(Entry e);
+
+/* Hash each file in the database and match against known threats */
+int scan_database(const Database *db, const ThreatDB *threats);
 
 #endif /* SHARUS_H */
 
