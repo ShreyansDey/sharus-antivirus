@@ -49,6 +49,9 @@ void sha256_final(SHA256_Context *ctx, uint8_t hash_output[32]);
 /* =========================================================================
  * High-Level File Hashing Function (The Primary Tool)
  * -------------------------------------------------------------------------
+ * This function is used by the `QuarantineManager` to generate a digital
+ * fingerprint (SHA-256 hash) of a suspicious file. This hash is then used
+ * to verify the file's integrity and check it against the local threat database.
  * Reads the target file in 64 KB streaming chunks and calculates its
  * complete 64-character SHA-256 hexadecimal string.
  *
