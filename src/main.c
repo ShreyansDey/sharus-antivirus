@@ -22,17 +22,33 @@ int main(int argc, char *argv[]) {
         printf("  .\\sharus.exe <folder_path>          (Scan folder for threats)\n");
         printf("  .\\sharus.exe --hash <file_path>     (Compute SHA-256 hash)\n");
         printf("  .\\sharus.exe --entropy <file_path>  (Compute Shannon Entropy score)\n");
+        printf("  .\\sharus.exe --pe <file_path>       (X-ray Windows .exe PE headers)\n");
         printf("  .\\sharus.exe --sync-pg              (Sync threats from PostgreSQL)\n\n");
         printf("Examples:\n");
         printf("  .\\sharus.exe samples                (Scan samples folder)\n");
         printf("  .\\sharus.exe --hash README.md       (Hash single file)\n");
         printf("  .\\sharus.exe --entropy sharus.exe   (Analyze file randomness)\n");
+        printf("  .\\sharus.exe --pe sharus.exe        (Inspect PE sections & W^X)\n");
         printf("  .\\sharus.exe --sync-pg              (Pull threats from pgAdmin)\n");
         printf("====================================================\n");
         return 1;
     }
 
-    /* 2. Check if user wants to calculate file entropy */
+    /* 2. Check if user wants to X-ray a Windows PE executable */
+    if (strcmp(argv[1], "--pe") == 0) {
+        if (argc < 3) {
+            printf("[ERROR] Missing file path. Usage: .\\sharus.exe --pe <file_path>\n");
+            return 1;
+        }
+        PEAnalysisResult pe = analyze_pe_file(argv[2], true);
+        if (!pe.is_valid_pe) {
+            printf("[INFO] '%s' is not a valid Windows PE (.exe / .dll) file.\n", argv[2]);
+            return 1;
+        }
+        return 0;
+    }
+
+    /* 3. Check if user wants to calculate file entropy */
     if (strcmp(argv[1], "--entropy") == 0) {
         if (argc < 3) {
             printf("[ERROR] Missing file path. Usage: .\\sharus.exe --entropy <file_path>\n");
