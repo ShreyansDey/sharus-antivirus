@@ -18,6 +18,7 @@
 #include "hasher.h"    /* For cryptographic SHA-256 digital fingerprinting */
 #include "threats.h"   /* For malware signature database lookups */
 #include "entropy.h"   /* For Shannon Information Entropy & zero-day detection */
+#include "pe.h"        /* For Windows PE Header X-Ray inspection */
 
 /* Initial capacity allocated for discovered file entries in RAM */
 #define INITIAL_CAPACITY 50000
@@ -36,8 +37,8 @@ typedef enum {
  * ========================================================================= */
 typedef struct {
     Filetype type;     /* TYPE_FILE, TYPE_DIR, or TYPE_OTHER */
-    char folder[256];  /* Full path to the parent directory */
-    char file[64];     /* Name of the file or subfolder */
+    char folder[512];  /* Full path to the parent directory (safe for deep trees) */
+    char file[260];    /* Name of the file or subfolder (matches Windows MAX_PATH) */
 } Entry;
 
 /* =========================================================================
