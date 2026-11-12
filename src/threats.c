@@ -53,8 +53,20 @@ ThreatDB *load_threat_db(const char *db_path) {
     /* 3. Read the file line by line */
     char line[256];
     while (fgets(line, sizeof(line), file)) {
+        char *ptr = line;
+
+        /* Strip UTF-8 BOM (0xEF 0xBB 0xBF) if written by Windows PowerShell */
+        if ((unsigned char)ptr[0] == 0xEF &&
+            (unsigned char)ptr[1] == 0xBB &&
+            (unsigned char)ptr[2] == 0xBF) {
+            ptr += 3;
+        }
+
+        /* Skip leading spaces/tabs */
+        while (*ptr == ' ' || *ptr == '\t') ptr++;
+
         /* Skip comment lines (starting with '#') and empty lines */
-        if (line[0] == '#' || line[0] == '\r' || line[0] == '\n' || line[0] == '\0') {
+        if (*ptr == '#' || *ptr == '\r' || *ptr == '\n' || *ptr == '\0') {
             continue;
         }
 
@@ -62,8 +74,8 @@ ThreatDB *load_threat_db(const char *db_path) {
         char name[MAX_THREAT_NAME];
         int severity = 1;
 
-        /* Parse line columns: <HASH> <NAME> <SEVERITY> */
-        if (sscanf(line, "%64s %63s %d", hash, name, &severity) >= 2) {
+        /* Parse line columns: <HASH> <NAME> <SEVERITY> and verify exact 64-char SHA-256 hash */
+        if (sscanf(ptr, "%64s %63s %d", hash, name, &severity) >= 2 && strlen(hash) == 64) {
             /* If array is full, double the capacity dynamically (realloc) */
             if (db->count >= db->capacity) {
                 int new_capacity = db->capacity * 2;
