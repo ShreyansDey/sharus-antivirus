@@ -13,8 +13,12 @@
 /* =========================================================================
  * adddir(): Recursively explore a folder and all its subfolders
  * ========================================================================= */
-bool adddir(Database *db, const char *folder_path) {
-    if (!db || !folder_path) return false;
+/* Maximum folder nesting depth to prevent Stack Overflow from circular junctions */
+#define MAX_SCAN_DEPTH 64
+
+/* Internal recursive helper with depth tracking */
+static bool adddir_depth(Database *db, const char *folder_path, int depth) {
+    if (!db || !folder_path || depth > MAX_SCAN_DEPTH) return false;
 
     /* 1. Open the folder door */
     DIR *folder = opendir(folder_path);
@@ -37,12 +41,12 @@ bool adddir(Database *db, const char *folder_path) {
         /* 3. Reset our temporary Entry card to clean zeros */
         memset(&entry, 0, sizeof(Entry));
 
-        /* 4. Copy the folder path and file name into our Entry card */
-        strncpy(entry.folder, folder_path, sizeof(entry.folder) - 1);
-        strncpy(entry.file, item->d_name, sizeof(entry.file) - 1);
+        /* 4. Safely copy the folder path and file name into our Entry card (no truncation) */
+        snprintf(entry.folder, sizeof(entry.folder), "%s", folder_path);
+        snprintf(entry.file, sizeof(entry.file), "%s", item->d_name);
 
         /* 5. Build the complete path string (e.g., "docs/PRD.md") */
-        char full_path[512];
+        char full_path[1024];
         snprintf(full_path, sizeof(full_path), "%s/%s", folder_path, item->d_name);
 
         /* 6. Use stat() to inspect the item's attributes on disk */
@@ -60,15 +64,19 @@ bool adddir(Database *db, const char *folder_path) {
         /* 7. Save this item into our database */
         addtodb(db, entry);
 
-        /* 8. RECURSION: If this item is a subfolder, dive inside and explore it! */
+        /* 8. RECURSION: If this item is a subfolder, dive inside (bounded by MAX_SCAN_DEPTH) */
         if (entry.type == TYPE_DIR) {
-            adddir(db, full_path);
+            adddir_depth(db, full_path, depth + 1);
         }
     }
 
     /* 9. Close the folder door when finished */
     closedir(folder);
     return true;
+}
+
+bool adddir(Database *db, const char *folder_path) {
+    return adddir_depth(db, folder_path, 0);
 }
 
 /* =========================================================================
@@ -92,7 +100,7 @@ bool is_binary(Entry e) {
     }
 
     /* 2. Assemble the full path to the file */
-    char full_path[512];
+    char full_path[1024];
     snprintf(full_path, sizeof(full_path), "%s/%s", e.folder, e.file);
 
     /* 3. Open the file in binary read mode ("rb") */
@@ -176,7 +184,7 @@ int scan_database(const Database *db, const ThreatDB *threats) {
     printf("--------------------------------------------------------------------\n");
 
     for (int i = 0; i < db->count; i++) {
-        char full_path[512];
+        char full_path[1024];
         snprintf(full_path, sizeof(full_path), "%s/%s", db->entries[i].folder, db->entries[i].file);
 
         char file_hash[SHA256_HEX_LENGTH];
@@ -185,6 +193,8 @@ int scan_database(const Database *db, const ThreatDB *threats) {
         if (sha256_file(full_path, file_hash)) {
             const ThreatSignature *sig = check_threat(threats, file_hash);
             double entropy = calculate_file_entropy(full_path);
+            bool binary = is_binary(db->entries[i]);
+            PEAnalysisResult pe = binary ? analyze_pe_file(full_path, false) : (PEAnalysisResult){0};
 
             if (sig) {
                 threats_found++;
@@ -193,11 +203,18 @@ int scan_database(const Database *db, const ThreatDB *threats) {
                 else if (sig->severity == 3) sev_str = "CRITICAL";
 
                 printf("[THREAT]  %-32s %-20s %s\n", db->entries[i].file, sig->name, sev_str);
-            } else if (is_binary(db->entries[i]) && is_packed_entropy(entropy)) {
+            } else if (binary && is_packed_entropy(entropy)) {
                 /* Heuristic Zero-Day Alert: Executable is not in database, but has high entropy (packed/encrypted) */
                 threats_found++;
                 printf("[SUSPECT] %-32s %-20s %s (Entropy: %.2f)\n", 
                        db->entries[i].file, "Heuristic.Packed.Exe", "HIGH (Obfuscated)", entropy);
+            } else if (pe.is_valid_pe && pe.is_suspicious) {
+                /* PE Structural Red Flag: W^X violation, known packer section, or high-entropy section */
+                threats_found++;
+                const char *reason = pe.has_wx_violation ? "Heuristic.PE.WX" :
+                                     pe.has_packer_section ? "Heuristic.PE.Packer" : "Heuristic.PE.Entropy";
+                printf("[SUSPECT] %-32s %-20s %s (MaxSecEnt: %.2f)\n",
+                       db->entries[i].file, reason, "HIGH (PE Anomaly)", pe.max_section_entropy);
             } else {
                 clean_files++;
                 /* For clean files, show status and name */
