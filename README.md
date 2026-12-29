@@ -1,4 +1,4 @@
-# Sharus Antivirus 🛡️
+# Sharus Antivirus 🛡️(Building phase)
 
 A high-performance, transparent, ultra-lightweight antivirus and threat detection engine written in pure C for Windows.
 
